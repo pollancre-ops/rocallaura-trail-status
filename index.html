@@ -5,8 +5,212 @@ const trails=[{"id": 1, "name": "Enduline", "zone": "Solana", "points": "485,74 
 const $=id=>document.getElementById(id), keys=Object.keys(colors);let lang='ca',selected=null;let live=null;const status=t=>live?.trails.find(x=>Number(x.id)===t.id)?.status||'unknown';const label=t=>copy[lang].states[keys.indexOf(status(t))]||({ca:'Sense dades',es:'Sin datos',en:'No data'}[lang]);const dot=s=>`<i class="dot" style="background:${colors[s]}"></i>`;const ns='http://www.w3.org/2000/svg';function el(tag,a){const e=document.createElementNS(ns,tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e}function show(t){selected=t;$('detail').textContent=t.name+' · '+label(t)+' · '+t.zone;}function render(){let c=copy[lang];document.documentElement.lang=lang;for(const k of ['demo','contact','support','footer'])$(k).textContent=(k==='contact'?'💬 ':k==='support'?'🤝 ':'')+c[k];$('maptitle').textContent=c.map;$('mapnote').textContent=c.mapnote;$('listtitle').textContent=c.list;$('alerts').innerHTML=`<div class="eyebrow">${c.alert}</div><h2 style="margin-top:6px">${c.title}</h2><p><strong>${c.reason} · Solana</strong></p><p>Enduline · Solana · Anarchy · Jack</p><p>${c.warning}</p>`;$('terrain').innerHTML=`<div class="eyebrow">${c.terrain}</div><div class="terrain"><strong>${c.estimate}</strong></div><p class="muted">${c.weather}</p><div class="row"><b>Solana</b>${c.dry}</div><div class="row"><b>Obaga</b>${c.wet}</div><small>${c.note}</small>`;$('legend').innerHTML=keys.map((s,i)=>`<span>${dot(s)}${c.states[i]}</span>`).join('');$('stats').innerHTML=keys.map((s,i)=>`<div><b style="color:${colors[s]}">${trails.filter(t=>status(t)===s).length}</b><small>${c.states[i]}</small></div>`).join('');$('list').replaceChildren();for(let z of ['Solana','Obaga']){let h=document.createElement('h3');h.className='zone';h.textContent=z;$('list').append(h);for(let t of trails.filter(t=>t.zone===z)){let r=document.createElement('div');r.className='row';r.innerHTML=`<span>${t.name}</span><span style="color:${(colors[status(t)]||'#888888')};font-size:12px">${dot(status(t))}${label(t)}</span>`;$('list').append(r);$('trail-'+t.id).setAttribute('aria-label',t.name+' '+label(t));}}$('future').innerHTML=`<h2>${c.future}</h2><div class="future"><b>${c.dig}</b><p>29/11 · 09:00–14:00</p></div>`;$('demo').textContent=live?({ca:'Actualitzat: ',es:'Actualizado: ',en:'Updated: '}[lang])+new Date(live.updated).toLocaleString(lang):({ca:'Sense connexió · No utilitzeu aquestes dades per planificar la visita.',es:'Sin conexión · No utilicéis estos datos para planificar la visita.',en:'Offline · Do not use these data to plan a visit.'}[lang]);$('terrain').textContent=({ca:'Condicions del terreny · Encara no disponibles',es:'Condiciones del terreno · No disponibles',en:'Ground conditions · Not available'}[lang]);function eventsInto(id,items,title){const b=$(id);b.replaceChildren();if(!items.length){b.hidden=true;return}b.hidden=false;const h=document.createElement('h2');h.textContent=title;b.append(h);items.forEach(e=>{const p=document.createElement('p');p.textContent=e.title+' · '+e.reason+' · '+new Date(e.start).toLocaleString(lang,{timeZone:'Europe/Madrid'})+(e.end?' – '+new Date(e.end).toLocaleString(lang,{timeZone:'Europe/Madrid'}):'')+' · '+trails.filter(t=>e.ids.includes(t.id)).map(t=>t.name).join(', ')+' · '+e.note;b.append(p)})}eventsInto('alerts',live?.active||[],({ca:'Avisos actius',es:'Avisos activos',en:'Active alerts'}[lang]));eventsInto('future',live?.upcoming||[],c.future);for(const t of trails){const l=$('trail-'+t.id).querySelector('.line');l.setAttribute('stroke',colors[status(t)]||'#888888');l.setAttribute('stroke-dasharray',status(t)==='closed'?'15 8':'none')}terrainView();if(selected)show(selected);else $('detail').textContent=c.tap;}
 for(let t of trails){let s=status(t),g=el('g',{id:'trail-'+t.id,role:'button',tabindex:'0'});for(let [stroke,width,cls] of [['transparent',30,'hit'],['white',12,'halo'],[colors[s]||'#888888',8,'line']])g.append(el('polyline',{points:t.points,fill:'none',stroke,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round',class:cls,'stroke-dasharray':cls==='line'&&s==='closed'?'15 8':'none'}));g.onclick=()=>show(t);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(t)}};$('lines').append(g)}$('lang').onchange=e=>{lang=e.target.value;render()};
 const terrainLabels={ca:{unknown:'Sense dades',dry:'Sec',slight:'Lleugerament humit',damp:'Humit',wet:'Moll',verywet:'Molt moll',ice:'Possible gel'},es:{unknown:'Sin datos',dry:'Seco',slight:'Ligeramente húmedo',damp:'Húmedo',wet:'Mojado',verywet:'Muy mojado',ice:'Posible hielo'},en:{unknown:'No data',dry:'Dry',slight:'Slightly damp',damp:'Damp',wet:'Wet',verywet:'Very wet',ice:'Possible ice'}};
-function terrainView(){const b=$('terrain'),d=live?.terrain,c=copy[lang],l=terrainLabels[lang];b.replaceChildren();const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;b.append(e);return e};add('h2',c.terrain);for(const z of d?.zones||[{zone:'Solana',condition:'unknown'},{zone:'Obaga',condition:'unknown'}])add('p',z.zone+' · '+(l[z.condition]||l.unknown)+(z.ice?' · '+l.ice:'')+(z.manual?' · '+({ca:'Revisió manual',es:'Revisión manual',en:'Manual update'}[lang]):''));if(d?.weather){add('small','24 h: '+d.weather.zones[0].rain24+' mm · 72 h: '+d.weather.zones[0].rain72+' mm · Open-Meteo');add('p',({ca:'Previsió orientativa · pròxims 3 dies',es:'Previsión orientativa · próximos 3 días',en:'Indicative forecast · next 3 days'}[lang]));for(const f of d.weather.forecast)add('p',new Date(f.date).toLocaleDateString(lang,{timeZone:'Europe/Madrid'})+' · '+f.zones.map(z=>z.zone+': '+l[z.condition]+(z.ice?' / '+l.ice:'')).join(' · '));}add('small',c.note);}
 
+function terrainView() {
+  const b = $('terrain');
+  const d = live?.terrain;
+  const c = copy[lang];
+  const l = terrainLabels[lang];
+
+  const tr = {
+    ca: {
+      rain: 'Precipitació acumulada',
+      days: 'Darrers 7 dies',
+      forecast: 'Previsió meteorològica',
+      manual: 'Revisió manual',
+      source: 'Font meteorològica',
+      unavailable: 'Sense dades'
+    },
+    es: {
+      rain: 'Precipitación acumulada',
+      days: 'Últimos 7 días',
+      forecast: 'Previsión meteorológica',
+      manual: 'Revisión manual',
+      source: 'Fuente meteorológica',
+      unavailable: 'Sin datos'
+    },
+    en: {
+      rain: 'Total rainfall',
+      days: 'Last 7 days',
+      forecast: 'Weather forecast',
+      manual: 'Manual update',
+      source: 'Weather data',
+      unavailable: 'No data'
+    }
+  }[lang];
+
+  const icons = {
+    'clear-day': '☀️',
+    'clear-night': '🌙',
+    'partly-cloudy-day': '🌤️',
+    'partly-cloudy-night': '☁️',
+    'cloudy': '☁️',
+    'rain': '🌧️',
+    'showers-day': '🌦️',
+    'showers-night': '🌧️',
+    'snow': '❄️',
+    'fog': '🌫️',
+    'wind': '💨',
+    'thunder-rain': '⛈️',
+    'thunder-showers-day': '⛈️'
+  };
+
+  const colors = {
+    dry: '#EAF2E7',
+    slight: '#E4EFE5',
+    damp: '#E5EEF3',
+    wet: '#E8E0D5',
+    verywet: '#DFD2C2',
+    unknown: '#F2F2F2'
+  };
+
+  b.replaceChildren();
+
+  function add(parent, tag, text, css) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (css) e.style.cssText = css;
+    parent.append(e);
+    return e;
+  }
+
+  add(b, 'h2', c.terrain);
+
+  const grid = add(b, 'div', undefined,
+    'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0;'
+  );
+
+  const zones = d?.zones || [
+    {zone:'Solana',condition:'unknown'},
+    {zone:'Obaga',condition:'unknown'}
+  ];
+
+  for (const z of zones) {
+    const card = add(grid, 'div', undefined,
+      'padding:18px 10px;text-align:center;border-radius:12px;background:' +
+      (colors[z.condition] || colors.unknown)
+    );
+
+    add(card, 'div',
+      z.zone === 'Solana' ? '☀️' : '🌲',
+      'font-size:28px;margin-bottom:8px;'
+    );
+
+    add(card, 'div', z.zone,
+      'font-size:14px;font-weight:600;color:#526451;'
+    );
+
+    add(card, 'div', l[z.condition] || l.unknown,
+      'font-size:20px;font-weight:750;color:#24563D;margin-top:5px;'
+    );
+
+    if (z.ice) {
+      add(card, 'small', '❄️ ' + l.ice);
+    }
+
+    if (z.manual) {
+      add(card, 'small', tr.manual,
+        'display:block;margin-top:6px;'
+      );
+    }
+  }
+
+  if (d?.weather) {
+    const w = d.weather;
+
+    const rain = add(b, 'div', undefined,
+      'display:flex;align-items:center;gap:12px;padding:14px;background:#F4F7F8;border-radius:10px;margin-bottom:24px;'
+    );
+
+    add(rain, 'span', '🌧️', 'font-size:25px;');
+
+    const rainText = add(rain, 'div',
+      undefined, 'flex:1;'
+    );
+
+    add(rainText, 'div', tr.rain,
+      'font-size:13px;font-weight:600;'
+    );
+
+    add(rainText, 'small', tr.days,
+      'color:#68766D;'
+    );
+
+    add(rain, 'strong',
+      Number.isFinite(w.rain7)
+        ? w.rain7.toLocaleString(lang) + ' mm'
+        : '—',
+      'font-size:22px;color:#24563D;'
+    );
+
+    add(b, 'h3', tr.forecast,
+      'color:#24563D;font-size:17px;margin:0 0 12px;'
+    );
+
+    const strip = add(b, 'div', undefined,
+      'display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity;'
+    );
+
+    for (const f of w.weatherForecast || []) {
+      const card = add(strip, 'div', undefined,
+        'flex:0 0 88px;box-sizing:border-box;background:#F4F6F2;border-radius:10px;padding:12px 8px;text-align:center;scroll-snap-align:start;'
+      );
+
+      const date = new Date(f.date + 'T12:00:00');
+
+      add(card, 'div',
+        date.toLocaleDateString(lang,{weekday:'short'}),
+        'font-size:14px;font-weight:700;text-transform:capitalize;'
+      );
+
+      add(card, 'small',
+        date.toLocaleDateString(lang,{
+          day:'2-digit',month:'2-digit'
+        }),
+        'color:#778077;'
+      );
+
+      add(card, 'div',
+        icons[f.icon] || '🌡️',
+        'font-size:30px;margin:10px 0;'
+      );
+
+      add(card, 'strong',
+        Math.round(f.tempmax) + '°',
+        'font-size:20px;color:#263A2B;'
+      );
+
+      add(card, 'div',
+        Math.round(f.tempmin) + '°',
+        'font-size:13px;color:#778077;'
+      );
+
+      add(card, 'div',
+        '💧 ' + f.precip.toLocaleString(lang) + ' mm',
+        'font-size:11px;color:#527D98;margin-top:10px;white-space:nowrap;'
+      );
+    }
+
+    if (!w.weatherForecast?.length) {
+      add(strip, 'small', tr.unavailable);
+    }
+
+    const source = add(b, 'small', undefined,
+      'display:block;color:#778077;font-size:11px;margin-top:14px;'
+    );
+
+    source.append(tr.source + ': ');
+
+    const link = add(source, 'a', 'Visual Crossing Weather');
+    link.href = 'https://www.visualcrossing.com/';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+
+  add(b, 'small', c.note,
+    'display:block;color:#778077;font-size:11px;margin-top:6px;'
+  );
+}
 const API='https://script.google.com/macros/s/AKfycbwyK7OjqsDIDCMHt3Ksd0MnT8C0FnBFHGpsvlJnzxfjjlX77w7nm6XUTiR1KZi3hPSrtw/exec'; // URL /exec del desplegament Apps Script
 function refresh(){if(!API)return;const cb='rocallaura_'+Date.now(),sc=document.createElement('script');let timer;function clean(){clearTimeout(timer);delete window[cb];sc.remove()}window[cb]=d=>{live=d;clean();render()};sc.onerror=()=>{live=null;clean();render()};timer=setTimeout(()=>{live=null;clean();render()},12000);sc.src=API+'?callback='+cb;document.head.append(sc)}render();refresh();setInterval(refresh,60000);
 </script></body></html>
